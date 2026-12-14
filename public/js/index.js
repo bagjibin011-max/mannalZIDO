@@ -92,3 +92,20 @@ dialog.addEventListener('keydown', (e) => {
   e.preventDefault();
   document.getElementById('confirmBtn').click();
 });
+
+// 데모 체험하기: 서버가 데모 방을 만들고 바로 참여
+document.getElementById('demoBtn').addEventListener('click', async () => {
+  errorEl.textContent = '';
+  const name = getName();
+  if (!name) return;
+
+  try {
+    const res = await fetch('/api/rooms/demo', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '데모 방을 만들지 못했습니다.');
+
+    await joinAndGo(data.code, name);
+  } catch (e) {
+    errorEl.textContent = e.message;
+  }
+});
