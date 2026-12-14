@@ -10,17 +10,22 @@ async function explainPlaces(candidates) {
   const input = candidates.map((place) => ({
     id: place.id,
     name: place.name,
-    features: place.features,
+    travelMode: place.travelMode || 'straight',
+    averageMinutes: place.averageMinutes,
+    maxMinutes: place.maxMinutes,
+    maxTransfers: place.maxTransfers,
     averageDistanceKm: place.averageDistanceKm,
-    maxDistanceKm: place.maxDistanceKm
+    maxDistanceKm: place.maxDistanceKm,
+    highlights: place.highlights || []
   }));
 
   const prompt = [
     '약속 장소 후보를 비교하는 설명을 작성하세요.',
     '아래 데이터에 있는 사실만 사용하세요.',
-    '가게, 교통편, 영업시간, 분위기 등 없는 정보를 만들지 마세요.',
-    '거리는 직선거리 근삿값이며 이동시간으로 해석하지 마세요.',
-    '거리 정보가 없으면 그 부분은 설명하지 마세요.',
+    '데이터에 없는 가게, 영업시간은 쓰지 마세요.',
+    '이동 시간, 거리, 환승 횟수는 화면에 이미 표시되므로 설명에 숫자로 반복하지 마세요.',
+    '교통 내용은 꼭 필요할 때만 짧게 언급하세요. 예: 환승이 필요하다는 점.',
+    'highlights에 있는 장소 특징을 중심으로 설명하세요. highlights는 필수가 아닙니다.',
     '후보를 추가하거나 제외하지 마세요.',
     '각 후보마다 장점과 고려할 점을 한국어 1~2문장으로 쓰세요.',
     '설명은 각각 250자 이내로 작성하세요.',
