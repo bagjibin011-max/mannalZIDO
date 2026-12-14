@@ -133,7 +133,7 @@ info.append(name, description, distanceInfo, distanceNote);
       aiDescription.dataset.aiCandidateId = candidate.id;
       aiDescription.textContent = candidate.aiDescription
         ? `AI 비교 설명: ${candidate.aiDescription}`
-        : "기본 설명으로 비교할 수 있습니다.";
+        : "추천 이유를 정리하고 있어요...";
 
       info.append(aiDescription);
     label.append(input, info);
@@ -182,7 +182,7 @@ function renderState(data, restoreVote = false) {
 
       element.textContent = candidate?.aiDescription
         ? `AI 비교 설명: ${candidate.aiDescription}`
-        : "기본 설명으로 비교할 수 있습니다.";
+        : "추천 이유를 정리 중이에요...";
     });
 
   const votedCandidate = data.candidates.find(
