@@ -36,7 +36,7 @@ async function getSubwayRoute(start, end) {
   url.searchParams.set('stationValueType', 'name');
 
   const response = await fetch(url, {
-    signal: AbortSignal.timeout(10000)
+    signal: AbortSignal.timeout(20000)
   });
 
   if (!response.ok) {

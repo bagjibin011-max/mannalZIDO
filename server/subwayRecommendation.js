@@ -2,13 +2,17 @@ const { recommendPlaces } = require('./placeRecommendation');
 const { findNearestStation } = require('./nearestStation');
 const { getSubwayRoute } = require('./subwayRoute');
 
-// 지하철 이동 시간 기반 장소 추천
 async function recommendBySubway(origins, places) {
+
+  console.log('===== 지하철 추천 시작 =====');
+  console.log('지하철 키 존재:', !!process.env.SUBWAY_API_KEY);
+  console.log('카카오 키 존재:', !!process.env.KAKAO_REST_API_KEY);
+  console.log('참여자 수:', origins.length);
 
   // 중앙값 기준 가까운 후보 6개 선정
   const candidates = recommendPlaces(origins, places, 6);
 
-  // 지하철 조회 실패 시 기존 추천 방식 사용
+  // 지하철 조회 실패 시 직선거리 추천
   const fallback = () => candidates.slice(0, 3).map(place => ({
     ...place,
     travelMode: 'straight'
@@ -18,53 +22,75 @@ async function recommendBySubway(origins, places) {
     return [];
   }
 
-  // 각 참여자의 가장 가까운 지하철역 검색
+  // 주변 지하철역 검색
   const stations = await Promise.all(
     origins.map(origin =>
-      findNearestStation(origin).catch(() => null)
+      findNearestStation(origin).catch(error => {
+        console.error('역 검색 실패:', error.message);
+        return null;
+      })
     )
   );
 
-  // 한 명이라도 역을 찾지 못한 경우
+  console.log('검색된 역:', stations.map(s => s?.name));
+
   if (stations.some(station => !station?.name)) {
+    console.log('직선거리 전환 원인: 주변 역 검색 실패');
     return fallback();
   }
 
   const starts = stations.map(station => station.name);
 
-  // 동일한 경로의 중복 API 호출 방지
+  // 동일 경로 중복 요청 방지
   const cache = new Map();
+
+  // 동시에 최대 3개의 경로만 조회
+  const lanes = Array.from(
+    { length: 3 },
+    () => Promise.resolve()
+  );
+
+  let next = 0;
 
   function lookup(start, end) {
     const key = start + '→' + end;
 
-    if (!cache.has(key)) {
-      cache.set(
-        key,
-        getSubwayRoute(start, end).catch(() => null)
-      );
+    if (cache.has(key)) {
+      return cache.get(key);
     }
 
-    return cache.get(key);
+    const index = next++ % lanes.length;
+
+    const task = lanes[index]
+      .then(() => getSubwayRoute(start, end))
+      .catch(error => {
+        console.error(
+          `${start} → ${end} 조회 실패:`,
+          error.message
+        );
+        return null;
+      });
+
+    lanes[index] = task;
+    cache.set(key, task);
+
+    return task;
   }
 
   // 후보별 지하철 이동 정보 계산
   const results = await Promise.all(
     candidates.map(async place => {
 
-      // 강남역 주변 → 강남
       const name = place.name.replace(/ 주변$/, '');
 
       const end = name === '서울역'
         ? name
         : name.replace(/역$/, '');
 
-      // 각 출발역에서 후보역까지 경로 조회
       const routes = await Promise.all(
         starts.map(start => lookup(start, end))
       );
 
-      // 모든 참여자의 이동 시간이 있어야 비교 가능
       if (routes.some(route =>
         !Number.isFinite(route?.duration) ||
         route.duration < 0
@@ -81,16 +107,9 @@ async function recommendBySubway(origins, places) {
 
       return {
         ...place,
-
         travelMode: 'subway',
-
-        // 최대 이동 시간
         maxMinutes: Math.max(...times),
-
-        // 평균 이동 시간
         averageMinutes: totalTime / times.length,
-
-        // 최대 환승 횟수
         maxTransfers: Math.max(
           ...routes.map(route => route.transfers)
         )
@@ -98,15 +117,17 @@ async function recommendBySubway(origins, places) {
     })
   );
 
-  // 정상적으로 계산된 후보만 사용
   const valid = results.filter(Boolean);
 
-  // 정상 후보가 3개 미만이면 기존 방식 사용
+  console.log('정상 후보 수:', valid.length);
+
   if (valid.length < 3) {
+    console.log('직선거리 전환 원인: 정상 후보 3개 미만');
     return fallback();
   }
 
-  // 이동 부담을 기준으로 정렬
+  console.log('지하철 추천 성공');
+
   return valid
     .sort((a, b) =>
       a.maxMinutes - b.maxMinutes ||
