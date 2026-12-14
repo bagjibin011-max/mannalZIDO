@@ -49,6 +49,23 @@ function createRoom({ roomName, totalMembers }) {
   return room;
 }
 
+// 지정한 코드로 방 만들기 (데모 방 전용)
+function createRoomWithCode(code, { roomName, totalMembers }) {
+  const room = {
+    code,
+    roomName,
+    totalMembers,
+    stage: 'origin',
+    createdAt: new Date().toISOString(),
+    members: [],
+    availability: {},
+    origins: {},
+    votes: {},
+  };
+  rooms[code] = room;
+  return room;
+}
+
 function normalizeCode(code) {
   return String(code || '').trim().toUpperCase();
 }
@@ -143,6 +160,7 @@ function resetRoomProgress(room) {
 
 module.exports = {
   createRoom,
+  createRoomWithCode,
   getRoom,
   getMember,
   addMember,

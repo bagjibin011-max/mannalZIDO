@@ -2,7 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const store = require('../store');
-
+const { createDemoRoom } = require('../demoRoom');
 
 // 방 만들기
 router.post('/', (req, res) => {
@@ -83,4 +83,9 @@ router.post('/:code/reset', (req, res) => {
   });
 });
 
+// 데모 방 만들기 (버튼 클릭 시 호출)
+router.post('/demo', (req, res) => {
+  const code = createDemoRoom();
+  res.status(201).json({ code });
+});
 module.exports = router;
