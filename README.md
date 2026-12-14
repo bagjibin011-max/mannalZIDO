@@ -9,7 +9,7 @@
 
 **GitHub Repository:** https://github.com/bagjibin011-max/mannalZIDO
 
-**배포 링크:** 배포 완료 후 추가 예정
+**배포 링크:** [배포 완료 후 추가 예정](https://mannalzido.onrender.com/)
 
 ---
 
