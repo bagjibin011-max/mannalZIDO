@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const store = require('../store');
+const { applyDemoVotes } = require('../demoRoom');
 
 const { meetingPlaces } = require('../data/places');
 const { searchOrigins } = require('../kakaoSearch');
@@ -241,6 +242,7 @@ router.put('/:code/origin', requireMember, async (req, res) => {
 
     // 투표 초기화 및 투표 단계 전환
     room.votes = {};
+    applyDemoVotes(room);
     room.placeStage = 'vote';
 
     // 기존 AI 설명 생성 기능 유지
