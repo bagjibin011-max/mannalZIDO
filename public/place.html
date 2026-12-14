@@ -3,18 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>장소 정하기</title>
+  <title>장소 조율 | 만날지도</title>
+  <link rel="stylesheet" href="./css/common.css">
   <link rel="stylesheet" href="./css/place.css">
   <script src="./js/common.js"></script>
   <script type="module" src="./js/place.js"></script>
 </head>
 <body>
-  <header>
-    <a id="back-to-room" hidden>← 방으로 돌아가기</a>
-    <h1>장소 정하기</h1>
+  <header class="site-header">
+    <div class="header-inner">
+      <span class="logo">만날지도</span>
+      <a id="back-to-room" class="back-link" hidden>
+        방으로 돌아가기
+      </a>
+    </div>
   </header>
 
-  <main>
+  <main class="container">
+    <div class="page-heading">
+      <span class="eyebrow">PLACE SCHEDULER</span>
+      <h1>우리 어디서 만날까?</h1>
+      <p>모두의 이동 부담을 고려해 만날 장소를 정해요.</p>
+    </div>
     <p id="place-status" role="status"></p>
     <!-- 1단계: 출발지 입력 -->
     <section id="origin-section">
