@@ -105,15 +105,30 @@ function renderCandidates() {
     description.textContent = candidate.features;
 
     const distanceInfo = document.createElement("p");
-    distanceInfo.textContent =
-      `출발지에서 평균 약 ${candidate.averageDistanceKm.toFixed(1)}km · ` +
-      `가장 먼 출발지에서 약 ${candidate.maxDistanceKm.toFixed(1)}km`;
+const distanceNote = document.createElement("p");
 
-    const distanceNote = document.createElement("p");
-    distanceNote.textContent =
-      "직선거리 근삿값이며, 실제 이동 거리·시간과 다를 수 있습니다.";
+if (candidate.travelMode === "subway") {
 
-    info.append(name, description, distanceInfo, distanceNote);
+  distanceInfo.textContent =
+    `평균 ${candidate.averageMinutes.toFixed(1)}분 · ` +
+    `최대 ${candidate.maxMinutes.toFixed(1)}분 · ` +
+    `최대 환승 ${candidate.maxTransfers}회`;
+
+  distanceNote.textContent =
+    "오후 1시 기준 지하철 예상 소요 시간이며, " +
+    "출발지에서 역까지의 도보 시간은 제외됩니다.";
+
+} else {
+
+  distanceInfo.textContent =
+    `평균 약 ${candidate.averageDistanceKm.toFixed(1)}km · ` +
+    `최대 약 ${candidate.maxDistanceKm.toFixed(1)}km`;
+
+  distanceNote.textContent =
+    "직선거리 기준 추천이며 실제 이동 거리와 다를 수 있습니다.";
+}
+
+info.append(name, description, distanceInfo, distanceNote);
     const aiDescription = document.createElement("p");
       aiDescription.dataset.aiCandidateId = candidate.id;
       aiDescription.textContent = candidate.aiDescription

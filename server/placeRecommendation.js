@@ -33,7 +33,7 @@ function isValidCoordinate(point) {
     point.lng >= -180 && point.lng <= 180;
 }
 
-function recommendPlaces(origins, places) {
+function recommendPlaces(origins, places, limit = 3) {
   if (!Array.isArray(origins) || !Array.isArray(places)) {
     throw new Error('출발지와 후보 목록은 배열이어야 합니다.');
   }
@@ -75,7 +75,7 @@ function recommendPlaces(origins, places) {
       a.distanceKm - b.distanceKm ||
       a.originalIndex - b.originalIndex
     )
-    .slice(0, 3)
+    .slice(0, limit)
     .map(({ originalIndex, ...place }) => place);
 }
 

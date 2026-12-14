@@ -5,7 +5,10 @@ const store = require('../store');
 const { meetingPlaces } = require('../data/places');
 const { searchOrigins } = require('../kakaoSearch');
 const { randomUUID } = require('crypto');
-const { recommendPlaces } = require('../placeRecommendation');
+const { recommendBySubway } = require('../subwayRecommendation');
+
+// 추천 계산 중 중복 요청 방지
+const calculatingRooms = new WeakSet();
 const { explainPlaces } = require('../geminiPlaces');
 
 // 장소 API 공통 검사
@@ -187,8 +190,14 @@ router.get('/:code/origin-search', requireMember, async (req, res) => {
 });
 
 // 출발지 저장
-router.put('/:code/origin', requireMember, (req, res) => {
+router.put('/:code/origin', requireMember, async (req, res) => {
   const room = req.room;
+
+  if (calculatingRooms.has(room)) {
+    return res.status(409).json({
+      error: '추천 장소를 계산하고 있습니다. 잠시 기다려주세요.'
+    });
+  }
   const memberId = req.member.memberId;
   const { originId } = req.body || {};
 
@@ -217,20 +226,37 @@ router.put('/:code/origin', requireMember, (req, res) => {
     getSavedCount(room) === room.totalMembers;
 
   if (everyoneReady) {
-    const selectedOrigins = room.members.map(
+  const selectedOrigins = room.members.map(
     (member) => room.origins[member.memberId]
-    );
+  );
 
-    // 같은 출발지를 선택한 사람도 인원수만큼 계산
-    room.placeCandidates = recommendPlaces(
+  calculatingRooms.add(room);
+
+  try {
+    // 지하철 이동 시간 기반 후보 선정
+    room.placeCandidates = await recommendBySubway(
       selectedOrigins,
       meetingPlaces
     );
 
+    // 투표 초기화 및 투표 단계 전환
     room.votes = {};
     room.placeStage = 'vote';
+
+    // 기존 AI 설명 생성 기능 유지
     void addAiDescriptions(room);
+
+  } catch (error) {
+    console.error('장소 추천 실패:', error.message);
+
+    return res.status(500).json({
+      error: '추천 장소 계산에 실패했습니다. 다시 저장해주세요.'
+    });
+
+  } finally {
+    calculatingRooms.delete(room);
   }
+}
 
   res.json(getPlaceState(room, memberId));
 });
