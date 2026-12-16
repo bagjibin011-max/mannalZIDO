@@ -1,17 +1,8 @@
 
 const express = require("express");
 const { getRoom, getMember } = require("../store");
+const { isValidDate, getTodayInSeoul, hasNewPastDate } = require("../dateRules");
 const router = express.Router();
-
-// Reject malformed or impossible YYYY-MM-DD dates.
-function isValidDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value;
-}
 
 function getDateSummary(room) {
   const dateMap = new Map();
@@ -68,6 +59,11 @@ router.put("/:code/dates/:memberId", (req, res) => {
   if (!Array.isArray(availableDates) || availableDates.length > 90 ||
       !availableDates.every(isValidDate)) {
     return res.status(400).json({ error: "올바른 날짜 목록을 입력해주세요." });
+  }
+
+  const savedDates = room.availability[member.memberId] || [];
+  if (hasNewPastDate(availableDates, savedDates, getTodayInSeoul())) {
+    return res.status(400).json({ error: "지난 날짜는 선택할 수 없습니다." });
   }
 
   room.availability[member.memberId] = [...new Set(availableDates)].sort();

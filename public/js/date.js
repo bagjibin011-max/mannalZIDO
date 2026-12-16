@@ -51,6 +51,17 @@ function formatDate(year, month, day) {
   );
 }
 
+// 오늘보다 이전 날짜인지 확인. 페이지를 켜 둔 채 자정이 지나도 맞도록 매번 계산.
+function isPastDate(dateString) {
+  const now = new Date();
+
+  return dateString < formatDate(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  );
+}
+
 function formatKoreanDate(dateString) {
   const [year, month, day] = dateString.split("-").map(Number);
 
@@ -239,6 +250,7 @@ function applySummary(summary, preserveChanges = false) {
 // Unselected -> select
 // Selected -> cancel
 // Also display voter details.
+// Past dates can be viewed or cancelled, but not newly selected.
 function selectOrViewDate(dateString) {
   if (loading || saving) {
     return;
@@ -249,6 +261,17 @@ function selectOrViewDate(dateString) {
   if (selectedDates.has(dateString)) {
     selectedDates.delete(dateString);
   } else {
+    if (isPastDate(dateString) && !savedDates.has(dateString)) {
+      renderAll();
+
+      setSaveStatus(
+        "지난 날짜는 선택할 수 없습니다.",
+        "warning"
+      );
+
+      return;
+    }
+
     if (selectedDates.size >= 90) {
       setSaveStatus(
         "날짜는 최대 90일까지 선택할 수 있습니다.",
@@ -509,6 +532,12 @@ function renderCalendar() {
       button.classList.add("today");
     }
 
+    const past = isPastDate(dateString);
+
+    if (past) {
+      button.classList.add("past-date");
+    }
+
     if (focusedDate === dateString) {
       button.classList.add("focused-date");
     }
@@ -520,7 +549,7 @@ function renderCalendar() {
 
     button.setAttribute(
       "aria-label",
-      `${dateString}, 저장된 선택 ${count}명`
+      `${dateString}${past ? " (지난 날짜)" : ""}, 저장된 선택 ${count}명`
     );
 
     button.addEventListener("click", () => {
