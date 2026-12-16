@@ -184,6 +184,12 @@ dialog h2 { font-size: 1.3rem; margin-bottom: 16px; }
   background: var(--surface);
   cursor: pointer;
 }
+.invite-btn {
+  position: static;
+  transform: none;
+  display: block;
+  margin: 12px auto 0;
+}
 .code-box .label {
   margin: 6px 0 0;
   font-size: 0.8rem;

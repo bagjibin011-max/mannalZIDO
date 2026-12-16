@@ -7,6 +7,14 @@ const dialogError = document.getElementById('dialogError');
 // 이전에 쓴 이름 자동 채우기
 nameInput.value = localStorage.getItem('lastName') || '';
 
+// 초대 링크(?code=XXXXXX)로 들어오면 코드를 미리 채워 둔다
+const invitedCode = (new URLSearchParams(window.location.search).get('code') || '')
+  .trim().toUpperCase();
+if (/^[A-Z0-9]{6}$/.test(invitedCode)) {
+  codeInput.value = invitedCode;
+  if (!nameInput.value) nameInput.focus();
+}
+
 function getName() {
   const name = nameInput.value.trim();
   if (!name) {
