@@ -50,7 +50,7 @@ router.post('/:code/members', (req, res) => {
   // 같은 방에 같은 이름이 있으면 현황에서 구분할 수 없으므로, 구분되는 이름으로 참여하도록 안내
   if (room.members.some((member) => member.name === name)) {
     return res.status(409).json({
-      error: '이 방에 같은 이름이 이미 있어요. "민수2", "민수(컴공)"처럼 구분되게 입력해주세요.',
+      error: `이 방에 같은 이름이 이미 있어요. "${name}2", "${name}(컴정공)"처럼 구분되게 입력해주세요.`,
     });
   }
 
