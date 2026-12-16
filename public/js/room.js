@@ -78,15 +78,22 @@
   document.getElementById('codeTiles').innerHTML =
     [...code].map((ch) => `<span>${ch}</span>`).join('');
 
-  document.getElementById('copyBtn').addEventListener('click', async (e) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      e.target.textContent = '복사됨';
-    } catch {
-      e.target.textContent = '직접 복사해주세요';
-    }
-    setTimeout(() => (e.target.textContent = '코드 복사'), 1500);
-  });
+  // 클립보드에 복사하고 버튼 글자로 결과를 알려 준다
+  function bindCopyButton(id, getText, idleLabel) {
+    document.getElementById(id).addEventListener('click', async (e) => {
+      try {
+        await navigator.clipboard.writeText(getText());
+        e.target.textContent = '복사됨';
+      } catch {
+        e.target.textContent = '직접 복사해주세요';
+      }
+      setTimeout(() => (e.target.textContent = idleLabel), 1500);
+    });
+  }
+
+  bindCopyButton('copyBtn', () => code, '코드 복사');
+  // 이 링크로 들어오면 첫 화면의 초대 코드 칸이 미리 채워진다
+  bindCopyButton('inviteBtn', () => `${location.origin}/index.html?code=${code}`, '초대 링크 복사');
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
