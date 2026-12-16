@@ -253,6 +253,11 @@ button {
   outline-offset: -3px;
 }
 
+/* Past dates can be viewed but not newly selected */
+.day.past-date .day-number {
+  opacity: 0.35;
+}
+
 /* Currently focused date */
 .day.focused-date {
   outline: 2px solid var(--ink);

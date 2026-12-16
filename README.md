@@ -61,7 +61,7 @@
 
 ### 📅 날짜 조율
 
-- 달력에서 가능한 날짜 다중 선택
+- 달력에서 가능한 날짜 다중 선택 (지난 날짜는 새로 선택 불가)
 - 참여자별 날짜 선택 결과 저장
 - 날짜별 참여 인원에 따라 색상 구분
 - 날짜를 클릭하여 선택한 참여자 확인
@@ -296,6 +296,7 @@ mannalZIDO/
 | `server/store.js` | 약속방과 참여자 데이터 관리 |
 | `server/routes/rooms.js` | 방 생성, 참여, 초기화 |
 | `server/routes/dates.js` | 날짜 저장 및 참여 현황 집계 |
+| `server/dateRules.js` | 날짜 형식·지난 날짜 검사 및 데모 날짜 계산 |
 | `server/routes/places.js` | 출발지, 장소 추천, 투표 처리 |
 | `server/kakaoSearch.js` | 카카오 장소 검색 |
 | `server/subwayRoute.js` | 지하철 경로 및 이동시간 조회 |
@@ -370,6 +371,12 @@ node tests/placeRecommendation.test.js
 ```
 
 테스트에서는 직선거리 계산과 장소 추천 결과를 확인합니다.
+
+지난 날짜 선택 제한과 데모 날짜 계산은 다음 명령어로 검증할 수 있습니다.
+
+```bash
+node --test tests/dateRules.test.js
+```
 
 외부 API 동작은 `tests/` 폴더의 개별 점검 스크립트로 확인할 수 있으며, 해당 API 인증키가 필요합니다.
 

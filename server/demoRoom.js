@@ -1,33 +1,42 @@
 const crypto = require('crypto');
 const store = require('./store');
 const { origins } = require('./data/places');
+const { getTodayInSeoul, getNextSaturday, addDays } = require('./dateRules');
 
 const PREFIX = 'DEM';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 // 데모 참여자 3명
-// dates: 가능한 날짜
+// dayOffsets: 가능한 날짜. 데모 방을 만든 날 이후 첫 토요일에서 며칠 뒤인지 (0: 토, 1: 일, 7: 다음 주 토, 8: 다음 주 일)
 // votePick: 추천 후보 중 몇 번째(0, 1, 2)에 투표할지
 const DEMO_MEMBERS = [
   {
     name: '세은',
     origin: origins[0], // 광운대학교
-    dates: ['2026-12-19', '2026-12-20', '2026-12-26'],
+    dayOffsets: [0, 1, 7],
     votePick: 0
   },
   {
     name: '지빈',
     origin: origins[1], // 강남역
-    dates: ['2026-12-19', '2026-12-26', '2026-12-27'],
+    dayOffsets: [0, 7, 8],
     votePick: 0
   },
   {
     name: '채린',
     origin: origins[2], // 홍대입구역
-    dates: ['2026-12-20', '2026-12-26'],
+    dayOffsets: [1, 7],
     votePick: 1
   }
 ];
+
+// 데모 참여자별 가능한 날짜. 항상 오늘 이후의 주말이 되도록 계산
+function getDemoDates(today = getTodayInSeoul()) {
+  const saturday = getNextSaturday(today);
+  return DEMO_MEMBERS.map((demo) =>
+    demo.dayOffsets.map((offset) => addDays(saturday, offset))
+  );
+}
 
 // 이미 쓰인 코드는 피해서 새 코드 만들기
 function makeDemoCode() {
@@ -50,8 +59,9 @@ function createDemoRoom() {
   });
 
   room.demoMemberIds = [];
+  const demoDates = getDemoDates();
 
-  DEMO_MEMBERS.forEach((demo) => {
+  DEMO_MEMBERS.forEach((demo, i) => {
     const member = store.addMember(room, demo.name);
     room.demoMemberIds.push(member.memberId);
 
@@ -63,7 +73,7 @@ function createDemoRoom() {
       lng: demo.origin.lng
     };
 
-    room.availability[member.memberId] = [...demo.dates];
+    room.availability[member.memberId] = demoDates[i];
   });
 
   store.saveRooms();
@@ -81,4 +91,4 @@ function applyDemoVotes(room) {
   });
 }
 
-module.exports = { createDemoRoom, applyDemoVotes };
+module.exports = { createDemoRoom, applyDemoVotes, getDemoDates };
