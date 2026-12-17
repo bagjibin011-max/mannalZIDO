@@ -8,8 +8,8 @@ const { searchOrigins } = require('../kakaoSearch');
 const { randomUUID } = require('crypto');
 const { recommendBySubway } = require('../subwayRecommendation');
 
-// 추천 계산 중 중복 요청 방지
-const calculatingRooms = new WeakSet();
+// 초기화 시 교체되는 출발지 객체 단위로 중복 계산을 막는다.
+const calculatingOrigins = new WeakSet();
 const { explainPlaces } = require('../geminiPlaces');
 
 // 장소 API 공통 검사
@@ -53,16 +53,19 @@ function requireMember(req, res, next) {
 
 // 후보 확정 시 한 번 호출하고, 생성된 설명을 저장
 async function addAiDescriptions(room) {
+  const candidates = room.placeCandidates;
   console.log('[장소 AI] 설명 생성 요청');
 
   try {
-    const candidates = await explainPlaces(room.placeCandidates);
+    const explained = await explainPlaces(candidates);
+    if (room.placeCandidates !== candidates) return;
 
-    room.placeCandidates = candidates;
+    room.placeCandidates = explained;
     console.log('[장소 AI] 설명 생성 완료');
   } catch (error) {
     // 실패해도 기존 후보와 기본 설명은 유지
     console.warn('[장소 AI] 기본 설명 유지:', error.message);
+    return;
   }
 
   // AI 응답은 HTTP 응답이 끝난 뒤 도착할 수 있어 별도로 저장
@@ -194,7 +197,9 @@ router.get('/:code/origin-search', requireMember, async (req, res) => {
 router.put('/:code/origin', requireMember, async (req, res) => {
   const room = req.room;
 
-  if (calculatingRooms.has(room)) {
+  const origins = room.origins;
+
+  if (calculatingOrigins.has(origins)) {
     return res.status(409).json({
       error: '추천 장소를 계산하고 있습니다. 잠시 기다려주세요.'
     });
@@ -227,38 +232,37 @@ router.put('/:code/origin', requireMember, async (req, res) => {
     getSavedCount(room) === room.totalMembers;
 
   if (everyoneReady) {
-  const selectedOrigins = room.members.map(
-    (member) => room.origins[member.memberId]
-  );
-
-  calculatingRooms.add(room);
-
-  try {
-    // 지하철 이동 시간 기반 후보 선정
-    room.placeCandidates = await recommendBySubway(
-      selectedOrigins,
-      meetingPlaces
+    const selectedOrigins = room.members.map(
+      (member) => origins[member.memberId]
     );
-
-    // 투표 초기화 및 투표 단계 전환
-    room.votes = {};
-    applyDemoVotes(room);
-    room.placeStage = 'vote';
-
-    // 기존 AI 설명 생성 기능 유지
-    void addAiDescriptions(room);
-
-  } catch (error) {
-    console.error('장소 추천 실패:', error.message);
-
-    return res.status(500).json({
-      error: '추천 장소 계산에 실패했습니다. 다시 저장해주세요.'
+    const resetResponse = () => res.status(409).json({
+      error: '추천 중 방이 초기화되었습니다. 출발지를 다시 입력해주세요.'
     });
 
-  } finally {
-    calculatingRooms.delete(room);
+    calculatingOrigins.add(origins);
+
+    try {
+      const candidates = await recommendBySubway(selectedOrigins, meetingPlaces);
+
+      if (room.origins !== origins) return resetResponse();
+
+      room.placeCandidates = candidates;
+      room.votes = {};
+      applyDemoVotes(room);
+      room.placeStage = 'vote';
+
+      void addAiDescriptions(room);
+    } catch (error) {
+      if (room.origins !== origins) return resetResponse();
+
+      console.error('장소 추천 실패:', error.message);
+      return res.status(500).json({
+        error: '추천 장소 계산에 실패했습니다. 다시 저장해주세요.'
+      });
+    } finally {
+      calculatingOrigins.delete(origins);
+    }
   }
-}
 
   res.json(getPlaceState(room, memberId));
 });
